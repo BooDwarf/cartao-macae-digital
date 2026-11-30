@@ -17,13 +17,15 @@ from app.routes import (
     admin_router,
     auth_router,
     bus_lines_router,
+    cards_router,
     residents_router,
+    validations_router,
     validators_router,
 )
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.2.0",
+    version="0.3.0",
     debug=settings.debug,
 )
 
@@ -112,4 +114,6 @@ app.include_router(auth_router)
 app.include_router(bus_lines_router)
 app.include_router(validators_router)
 app.include_router(residents_router)
+app.include_router(cards_router)
+app.include_router(validations_router)
 app.include_router(admin_router)

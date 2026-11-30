@@ -11,15 +11,24 @@ from typing import Any
 
 import jwt
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.crypto import hash_validator_api_key, verify_validator_api_key
+from app.core.database import get_db
 from app.core.exceptions import AuthenticationError, AuthorizationError
-from app.models.enums import AuditActorType
+from app.models.enums import AuditActorType, ValidatorStatus
+from app.models.validator import Validator
+from app.repositories.validator_repository import ValidatorRepository
 
 _JWT_ISSUER = "cartao-macae-digital"
 
 bearer_scheme = HTTPBearer(auto_error=False)
+validator_api_key_header = APIKeyHeader(
+    name="X-Validator-Api-Key",
+    auto_error=False,
+)
 
 
 class UserRole(StrEnum):
@@ -276,3 +285,115 @@ def require_roles(*allowed_roles: UserRole) -> Callable[..., AuthenticatedUser]:
 
 require_admin = require_roles(UserRole.ADMIN)
 require_operator_or_admin = require_roles(UserRole.OPERATOR, UserRole.ADMIN)
+require_resident_or_admin = require_roles(UserRole.RESIDENT, UserRole.ADMIN)
+require_any_authenticated_role = require_roles(
+    UserRole.RESIDENT,
+    UserRole.OPERATOR,
+    UserRole.ADMIN,
+)
+
+
+def resolve_actor_resident_id(actor: AuthenticatedUser) -> uuid.UUID:
+    """Resolve the resident UUID bound to a RESIDENT JWT (via resident_id claim or UUID subject)."""
+    if actor.resident_id is not None:
+        return actor.resident_id
+    try:
+        return uuid.UUID(actor.subject)
+    except ValueError as exc:
+        raise AuthorizationError(
+            "Resident authentication token must carry a valid resident_id claim.",
+            code="RESIDENT_IDENTITY_MISSING",
+        ) from exc
+
+
+def _authenticate_validator_api_key(api_key: str, db: Session) -> Validator:
+    """Validate X-Validator-Api-Key against validators.api_key_hash and ensure ACTIVE status."""
+    cleaned = api_key.strip()
+    if not cleaned:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid X-Validator-Api-Key credential.",
+        )
+
+    api_key_hash = hash_validator_api_key(cleaned)
+    repo = ValidatorRepository(db)
+    validator = repo.get_by_api_key_hash(api_key_hash)
+    if (
+        validator is None
+        or not validator.api_key_hash
+        or not verify_validator_api_key(cleaned, validator.api_key_hash)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid X-Validator-Api-Key credential.",
+        )
+
+    if validator.status != ValidatorStatus.ACTIVE:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                f"Validator '{validator.device_code}' is not ACTIVE "
+                f"(current status: '{validator.status.value}')."
+            ),
+        )
+
+    return validator
+
+
+def get_current_validator(
+    api_key: str | None = Depends(validator_api_key_header),
+    db: Session = Depends(get_db),
+) -> Validator:
+    """FastAPI dependency that authenticates a Prodata validator via X-Validator-Api-Key."""
+    if not api_key:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing X-Validator-Api-Key header.",
+        )
+    return _authenticate_validator_api_key(api_key, db)
+
+
+@dataclass(frozen=True)
+class ValidatorOrAdminActor:
+    """Authentication context for endpoints accessible by either a Validator API key or an Admin JWT."""
+
+    validator: Validator | None = None
+    user: AuthenticatedUser | None = None
+
+
+def get_validator_or_admin(
+    api_key: str | None = Depends(validator_api_key_header),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    auth_provider: AuthProvider = Depends(get_auth_provider),
+    db: Session = Depends(get_db),
+) -> ValidatorOrAdminActor:
+    """Authenticate either an ACTIVE Prodata validator (X-Validator-Api-Key) or an ADMIN user (Bearer JWT)."""
+    if api_key is not None and api_key.strip():
+        validator = _authenticate_validator_api_key(api_key, db)
+        return ValidatorOrAdminActor(validator=validator)
+
+    if credentials is not None and credentials.scheme.lower() == "bearer":
+        try:
+            user = auth_provider.verify_token(credentials.credentials)
+        except AuthenticationError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=exc.message,
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from exc
+
+        if user.role != UserRole.ADMIN:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=(
+                    f"Access denied for role '{user.role.value}'. "
+                    "Required: Validator API Key or ADMIN role."
+                ),
+            )
+        return ValidatorOrAdminActor(user=user)
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Missing X-Validator-Api-Key or Admin Bearer credentials.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )

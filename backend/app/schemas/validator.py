@@ -5,7 +5,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models.enums import ValidatorStatus
+from app.models.enums import CardStatus, ValidatorStatus
 
 
 class ValidatorCreate(BaseModel):
@@ -82,3 +82,25 @@ class ValidatorCreateResponse(ValidatorResponse):
         ...,
         description="Plaintext API key returned only once at creation. Store it securely.",
     )
+
+
+class HotlistCardEntry(BaseModel):
+    """Metadata for a blocked card included in a validator hotlist sync."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    card_public_id: str
+    status: CardStatus
+    revoked_at: datetime | None
+    updated_at: datetime
+
+
+class ValidatorHotlistResponse(BaseModel):
+    """Offline verification bundle returned by GET /validators/{device_code}/hotlist."""
+
+    device_code: str
+    synced_at: datetime
+    since: datetime | None
+    municipal_public_key_pem: str
+    card_public_ids: list[str]
+    entries: list[HotlistCardEntry]

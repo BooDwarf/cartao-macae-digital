@@ -1,28 +1,36 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.auth import AuthenticatedUser
-from app.core.crypto import generate_validator_api_key
-from app.core.exceptions import ConflictError, NotFoundError
+from app.core.auth import AuthenticatedUser, ValidatorOrAdminActor
+from app.core.crypto import generate_validator_api_key, get_municipal_public_key_pem
+from app.core.exceptions import AuthorizationError, ConflictError, NotFoundError
 from app.models.enums import ValidatorStatus
 from app.models.validator import Validator
 from app.repositories.bus_line_repository import BusLineRepository
+from app.repositories.card_repository import CardRepository
 from app.repositories.validator_repository import ValidatorRepository
-from app.schemas.validator import ValidatorCreate, ValidatorCreateResponse
+from app.schemas.validator import (
+    HotlistCardEntry,
+    ValidatorCreate,
+    ValidatorCreateResponse,
+    ValidatorHotlistResponse,
+)
 from app.services.audit_log_service import AuditLogService
 
 
 class ValidatorService:
-    """Business rules for provisioning and listing Prodata bus fare validators."""
+    """Business rules for provisioning, listing, and hotlist synchronization of Prodata validators."""
 
     def __init__(self, db: Session) -> None:
         self._db = db
         self._validator_repo = ValidatorRepository(db)
         self._bus_line_repo = BusLineRepository(db)
+        self._card_repo = CardRepository(db)
         self._audit = AuditLogService(db)
 
     def create_validator(
@@ -107,3 +115,51 @@ class ValidatorService:
         bus_line_id: uuid.UUID | None = None,
     ) -> list[Validator]:
         return self._validator_repo.list_all(status=status, bus_line_id=bus_line_id)
+
+    def get_hotlist(
+        self,
+        device_code: str,
+        *,
+        actor: ValidatorOrAdminActor,
+        since: datetime | None = None,
+    ) -> ValidatorHotlistResponse:
+        normalized_code = device_code.strip().upper()
+
+        if actor.validator is not None:
+            if actor.validator.device_code != normalized_code:
+                raise AuthorizationError(
+                    f"Authenticated validator '{actor.validator.device_code}' cannot sync hotlist for '{normalized_code}'.",
+                    code="VALIDATOR_DEVICE_MISMATCH",
+                )
+            validator = actor.validator
+        else:
+            validator = self._validator_repo.get_by_device_code(normalized_code)
+            if validator is None:
+                raise NotFoundError(
+                    f"Validator '{normalized_code}' was not found.",
+                    code="VALIDATOR_NOT_FOUND",
+                )
+
+        since_utc: datetime | None = None
+        if since is not None:
+            since_utc = (
+                since.replace(tzinfo=timezone.utc)
+                if since.tzinfo is None
+                else since.astimezone(timezone.utc)
+            )
+
+        synced_at = datetime.now(timezone.utc)
+        validator.last_hotlist_sync_at = synced_at
+        self._validator_repo.save(validator)
+
+        blocked_cards = self._card_repo.list_hotlist_cards(since=since_utc)
+        self._db.commit()
+
+        return ValidatorHotlistResponse(
+            device_code=validator.device_code,
+            synced_at=synced_at,
+            since=since_utc,
+            municipal_public_key_pem=get_municipal_public_key_pem(),
+            card_public_ids=[card.card_public_id for card in blocked_cards],
+            entries=[HotlistCardEntry.model_validate(card) for card in blocked_cards],
+        )

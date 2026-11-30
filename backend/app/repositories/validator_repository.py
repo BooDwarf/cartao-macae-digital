@@ -22,6 +22,10 @@ class ValidatorRepository:
         stmt = select(Validator).where(Validator.device_code == device_code)
         return self._db.execute(stmt).scalar_one_or_none()
 
+    def get_by_api_key_hash(self, api_key_hash: str) -> Validator | None:
+        stmt = select(Validator).where(Validator.api_key_hash == api_key_hash)
+        return self._db.execute(stmt).scalar_one_or_none()
+
     def list_all(
         self,
         *,
@@ -37,6 +41,11 @@ class ValidatorRepository:
         return list(self._db.execute(stmt).scalars().all())
 
     def create(self, validator: Validator) -> Validator:
+        self._db.add(validator)
+        self._db.flush()
+        return validator
+
+    def save(self, validator: Validator) -> Validator:
         self._db.add(validator)
         self._db.flush()
         return validator
