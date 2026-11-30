@@ -2,10 +2,14 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Body, Depends, Request, status
+from fastapi import APIRouter, Body, Depends, Query, Request, status
 from sqlalchemy.orm import Session
 
-from app.core.auth import AuthenticatedUser, require_operator_or_admin
+from app.core.auth import (
+    AuthenticatedUser,
+    require_any_authenticated_role,
+    require_operator_or_admin,
+)
 from app.core.database import get_db
 from app.schemas.resident import (
     ResidentApproveRequest,
@@ -13,7 +17,9 @@ from app.schemas.resident import (
     ResidentResponse,
     ResidentSanctionRequest,
 )
+from app.schemas.validation import ValidationResponse
 from app.services.resident_service import ResidentService
+from app.services.validation_service import ValidationService
 
 router = APIRouter(prefix="/residents", tags=["Residents"])
 
@@ -77,4 +83,26 @@ def sanction_resident(
         payload,
         actor=current_user,
         ip_address=request.client.host if request.client else None,
+    )
+
+
+@router.get(
+    "/{resident_id}/validations",
+    response_model=list[ValidationResponse],
+    status_code=status.HTTP_200_OK,
+    summary="List boarding validation history for a resident ordered newest to oldest (Owner/Operator/Admin)",
+)
+def list_resident_validations(
+    resident_id: uuid.UUID,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+    current_user: AuthenticatedUser = Depends(require_any_authenticated_role),
+) -> list[ValidationResponse]:
+    service = ValidationService(db)
+    return service.list_resident_validations(
+        resident_id,
+        actor=current_user,
+        limit=limit,
+        offset=offset,
     )

@@ -1,16 +1,23 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy.orm import Session
 
-from app.core.auth import AuthenticatedUser, require_admin
+from app.core.auth import (
+    AuthenticatedUser,
+    ValidatorOrAdminActor,
+    get_validator_or_admin,
+    require_admin,
+)
 from app.core.database import get_db
 from app.models.enums import ValidatorStatus
 from app.schemas.validator import (
     ValidatorCreate,
     ValidatorCreateResponse,
+    ValidatorHotlistResponse,
     ValidatorResponse,
 )
 from app.services.validator_service import ValidatorService
@@ -55,3 +62,22 @@ def list_validators(
         bus_line_id=bus_line_id,
     )
     return [ValidatorResponse.model_validate(item) for item in validators]
+
+
+@router.get(
+    "/{device_code}/hotlist",
+    response_model=ValidatorHotlistResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Sync municipal ECDSA P-256 public key and blocked card hotlist (Validator API Key or Admin)",
+)
+def get_validator_hotlist(
+    device_code: str,
+    since: datetime | None = Query(
+        default=None,
+        description="Optional ISO-8601 timestamp to return only hotlist delta since last sync.",
+    ),
+    db: Session = Depends(get_db),
+    actor: ValidatorOrAdminActor = Depends(get_validator_or_admin),
+) -> ValidatorHotlistResponse:
+    service = ValidatorService(db)
+    return service.get_hotlist(device_code, actor=actor, since=since)

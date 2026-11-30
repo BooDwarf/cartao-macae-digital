@@ -242,6 +242,49 @@ def verify_payload(
     )
 
 
+def _decode_b64_flexible(data: str) -> bytes:
+    """Decode either standard base64 or base64url (with or without '=' padding)."""
+    cleaned = data.strip()
+    if not cleaned:
+        raise ValueError("Signature cannot be empty.")
+    padding = "=" * (-len(cleaned) % 4)
+    normalized = cleaned.replace("-", "+").replace("_", "/") + padding
+    return base64.b64decode(normalized.encode("ascii"), validate=True)
+
+
+def sign_message(
+    message: str,
+    private_key: ec.EllipticCurvePrivateKey | str,
+    *,
+    output_format: Literal["raw", "der"] = "raw",
+) -> str:
+    """Sign a UTF-8 canonical string (e.g. '{card_public_id}:{challenge_nonce}') with ECDSA P-256."""
+    signer = load_private_key(private_key) if isinstance(private_key, str) else private_key
+    sig_bytes = sign_bytes(
+        message.encode("utf-8"),
+        private_key=signer,
+        output_format=output_format,
+    )
+    return _b64url_encode(sig_bytes)
+
+
+def verify_message_signature(
+    message: str,
+    signature_b64: str,
+    public_key: ec.EllipticCurvePublicKey | str,
+) -> bool:
+    """Verify a base64/base64url ECDSA P-256 signature (raw P1363 or ASN.1 DER) over a UTF-8 string."""
+    try:
+        signature_bytes = _decode_b64_flexible(signature_b64)
+        return verify_bytes(
+            message.encode("utf-8"),
+            signature_bytes,
+            public_key=public_key,
+        )
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def sign_lease_certificate(
     payload: dict[str, Any],
     *,
