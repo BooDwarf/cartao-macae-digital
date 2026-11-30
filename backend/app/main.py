@@ -1,5 +1,8 @@
+from pathlib import Path
+
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -25,8 +28,22 @@ from app.routes import (
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.3.0",
+    version="0.4.0",
     debug=settings.debug,
+)
+
+_BACKEND_DIR = Path(__file__).resolve().parent.parent
+_REPO_ROOT = _BACKEND_DIR.parent
+SIMULATOR_DIR = next(
+    (
+        candidate
+        for candidate in (
+            _BACKEND_DIR / "simulator",
+            _REPO_ROOT / "simulator",
+        )
+        if candidate.is_dir()
+    ),
+    None,
 )
 
 
@@ -86,6 +103,18 @@ async def authorization_error_handler(
     )
 
 
+@app.get("/", tags=["Root"])
+def root_info() -> dict[str, str]:
+    """Provide quick discovery links for the interactive simulator, OpenAPI docs, and healthcheck."""
+    return {
+        "service": settings.app_name,
+        "version": app.version,
+        "simulator": "/simulator/",
+        "docs": "/docs",
+        "health": "/health",
+    }
+
+
 @app.get("/health", tags=["Health"])
 def health_check(db: Session = Depends(get_db)) -> dict[str, str]:
     """Validate API availability and live PostgreSQL connectivity via SELECT 1."""
@@ -117,3 +146,10 @@ app.include_router(residents_router)
 app.include_router(cards_router)
 app.include_router(validations_router)
 app.include_router(admin_router)
+
+if SIMULATOR_DIR is not None:
+    app.mount(
+        "/simulator",
+        StaticFiles(directory=str(SIMULATOR_DIR), html=True),
+        name="simulator",
+    )

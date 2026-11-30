@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import re
@@ -92,12 +93,30 @@ def generate_fernet_key() -> str:
     return Fernet.generate_key().decode("utf-8")
 
 
+def _derive_dev_fernet_key() -> bytes:
+    """Deterministically derive a development-only 32-byte URL-safe base64 Fernet key in memory."""
+    digest = hashlib.sha256(
+        f"macae:dev-cpf-fernet:v1:{settings.cpf_hash_pepper}".encode("utf-8")
+    ).digest()
+    return base64.urlsafe_b64encode(digest)
+
+
+def resolve_cpf_encryption_key(key: str | None = None) -> bytes:
+    """Resolve the active Fernet key bytes, deriving deterministically only in development."""
+    raw_key = (key if key is not None else settings.cpf_encryption_key).strip()
+    if raw_key:
+        return raw_key.encode("utf-8")
+    if settings.is_development:
+        return _derive_dev_fernet_key()
+    raise ValueError(
+        "CPF_ENCRYPTION_KEY must be explicitly configured when environment is not 'development'."
+    )
+
+
 def _build_fernet(key: str | None = None) -> Fernet:
-    raw_key = key if key is not None else settings.cpf_encryption_key
-    if not raw_key:
-        raise ValueError("CPF encryption key is not configured.")
+    key_bytes = resolve_cpf_encryption_key(key)
     try:
-        return Fernet(raw_key.encode("utf-8"))
+        return Fernet(key_bytes)
     except (ValueError, TypeError) as exc:
         raise ValueError(
             "Invalid CPF_ENCRYPTION_KEY: must be a 32-byte URL-safe base64-encoded Fernet key."

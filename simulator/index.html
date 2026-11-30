@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cartão Macaé Digital</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="min-h-screen bg-[#F8FAFC] text-slate-900">
+    <!-- Toast Container -->
+    <div
+      id="toast-container"
+      class="fixed bottom-4 right-4 z-50 flex max-w-sm flex-col gap-2"
+      aria-live="polite"
+    ></div>
+
+    <!-- Compact Single-Row Header (~56px) -->
+    <header class="sticky top-0 z-40 h-14 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div class="mx-auto flex h-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <!-- Brand (Left) -->
+        <div class="flex items-center gap-2.5">
+          <div
+            class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0F172A] text-white"
+            aria-hidden="true"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="2" />
+              <line x1="2" y1="10" x2="22" y2="10" />
+            </svg>
+          </div>
+          <span class="text-sm font-semibold tracking-tight text-slate-900">
+            Cartão Macaé Digital
+          </span>
+        </div>
+
+        <!-- Segmented Tab Selector (Center) -->
+        <nav
+          role="tablist"
+          aria-label="Seções do simulador"
+          class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-medium"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="tab-btn-simulator"
+            data-tab="simulator"
+            aria-selected="true"
+            aria-controls="tab-panel-simulator"
+            class="tab-btn rounded-md px-3 py-1.5"
+          >
+            Simulador
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-btn-admin"
+            data-tab="admin"
+            aria-selected="false"
+            aria-controls="tab-panel-admin"
+            class="tab-btn rounded-md px-3 py-1.5"
+          >
+            Casa do Cartão
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-btn-audit"
+            data-tab="audit"
+            aria-selected="false"
+            aria-controls="tab-panel-audit"
+            class="tab-btn rounded-md px-3 py-1.5"
+          >
+            Auditoria &amp; Logs
+          </button>
+        </nav>
+
+        <!-- Actions & Status (Right) -->
+        <div class="flex items-center gap-2.5">
+          <span
+            id="badge-api-health"
+            class="hidden items-center gap-1.5 text-xs font-medium text-slate-500 sm:inline-flex"
+            title="Status da API e PostgreSQL"
+          >
+            <span class="h-2 w-2 rounded-full bg-slate-300"></span>
+            <span>Verificando</span>
+          </span>
+
+          <button
+            id="btn-quick-setup"
+            type="button"
+            title="Setup Rápido de Demo — configura linhas T11/T21, validador Prodata e morador inicial"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 disabled:opacity-50"
+          >
+            <svg class="h-3.5 w-3.5 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3" />
+            </svg>
+            <span>Inicializar Demo</span>
+          </button>
+
+          <a
+            href="/docs"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+            title="Documentação OpenAPI"
+          >
+            <span>/docs</span>
+            <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              <polyline points="15 3 21 3 21 9" />
+              <line x1="10" y1="14" x2="21" y2="3" />
+            </svg>
+          </a>
+
+          <button
+            id="btn-reset-session"
+            type="button"
+            title="Limpar sessão local, chaves do IndexedDB e fila offline"
+            class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Limpar sessão local"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="1 4 1 10 7 10" />
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+      <!-- =================================================================== -->
+      <!-- ABA 1: SIMULADOR (2 Colunas Equilibradas + Rodapé Recolhível)       -->
+      <!-- =================================================================== -->
+      <section
+        id="tab-panel-simulator"
+        role="tabpanel"
+        aria-labelledby="tab-btn-simulator"
+        class="space-y-4"
+      >
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <!-- COLUNA ESQUERDA: CELULAR DO PASSAGEIRO (6 cols) -->
+          <div class="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-6">
+            <div class="mb-4 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <svg class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                  <line x1="12" y1="18" x2="12.01" y2="18" />
+                </svg>
+                <h2 class="text-sm font-semibold text-slate-900">Dispositivo do Passageiro</h2>
+              </div>
+
+              <!-- Switch Modo Avião -->
+              <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600 select-none">
+                <svg class="h-3.5 w-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+                </svg>
+                <span>Modo Avião</span>
+                <input id="toggle-airplane-mode" type="checkbox" class="sr-only" />
+                <span class="switch-track track-amber">
+                  <span class="switch-thumb"></span>
+                </span>
+              </label>
+            </div>
+
+            <!-- Minimalist Smartphone Frame -->
+            <div class="mx-auto w-full max-w-[388px]">
+              <div class="phone-frame">
+                <!-- Phone Status Bar -->
+                <div class="flex items-center justify-between bg-white px-5 pt-2.5 pb-2 text-[11px] font-medium text-slate-500">
+                  <span id="phone-clock" class="font-mono-tech">09:41</span>
+                  <div class="phone-notch" aria-hidden="true"></div>
+                  <span id="phone-network-label" class="inline-flex items-center gap-1 text-[10px]">
+                    <svg class="h-3 w-3 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+                      <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+                      <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+                      <line x1="12" y1="20" x2="12.01" y2="20" />
+                    </svg>
+                    <span>Wi-Fi</span>
+                  </span>
+                </div>
+
+                <!-- Phone Screen Content -->
+                <div class="space-y-3.5 bg-[#F8FAFC] px-4 pt-2 pb-4">
+                  <!-- Airplane Mode Inline Strip -->
+                  <div
+                    id="airplane-mode-alert"
+                    class="hidden items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-800"
+                  >
+                    <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" y1="8" x2="12" y2="12" />
+                      <line x1="12" y1="16" x2="12.01" y2="16" />
+                    </svg>
+                    <span>Offline — assinatura local ECDSA P-256 ativa</span>
+                  </div>
+
+                  <!-- SVG Digital Card (Inspired by Physical Cartão Macaé) -->
+                  <div id="digital-card-visual" class="macae-card-shell">
+                    <!-- Decorative Off-White + Navy Palm & Waves Background SVG -->
+                    <svg
+                      class="pointer-events-none absolute inset-0 h-full w-full"
+                      viewBox="0 0 360 227"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                    >
+                      <defs>
+                        <linearGradient id="macae-wave-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stop-color="#0F294A" />
+                          <stop offset="100%" stop-color="#1D4ED8" />
+                        </linearGradient>
+                      </defs>
+                      <!-- Off-white card base -->
+                      <rect width="360" height="227" fill="#FAFAF9" />
+                      <!-- Left geometric navy coastal panel -->
+                      <path
+                        d="M0 0 H108 C92 52, 86 112, 118 227 H0 Z"
+                        fill="url(#macae-wave-grad)"
+                      />
+                      <!-- Subtle secondary translucent wave curve -->
+                      <path
+                        d="M0 162 C44 146, 74 176, 128 164 C168 155, 206 184, 360 176 V227 H0 Z"
+                        fill="#1D4ED8"
+                        opacity="0.06"
+                      />
+                      <path
+                        d="M0 184 C52 172, 92 198, 160 186 C216 176, 286 196, 360 190"
+                        fill="none"
+                        stroke="#1D4ED8"
+                        stroke-width="1.2"
+                        opacity="0.16"
+                      />
+                      <!-- Minimalist geometric palm silhouette (Macaé coastal motif) -->
+                      <g stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.9">
+                        <!-- Curved trunk -->
+                        <path d="M40 202 C43 162, 50 124, 58 84" stroke-width="3.2" />
+                        <!-- Fronds -->
+                        <path d="M58 84 C44 74, 28 74, 16 84" stroke-width="2.1" />
+                        <path d="M58 84 C44 66, 30 58, 18 60" stroke-width="2.1" />
+                        <path d="M58 84 C56 64, 62 50, 74 44" stroke-width="2.1" />
+                        <path d="M58 84 C70 68, 84 64, 94 70" stroke-width="2.1" />
+                        <path d="M58 84 C72 82, 84 90, 90 102" stroke-width="2.1" />
+                      </g>
+                      <!-- Subtle white wave lines at bottom-left -->
+                      <path
+                        d="M14 206 C30 198, 48 212, 68 204 C82 198, 94 206, 104 204"
+                        fill="none"
+                        stroke="#93C5FD"
+                        stroke-width="1.4"
+                        stroke-linecap="round"
+                        opacity="0.7"
+                      />
+                      <!-- Contactless icon top-left -->
+                      <g transform="translate(18 18)" stroke="#93C5FD" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.85">
+                        <path d="M4 9a5 5 0 0 1 0-6" />
+                        <path d="M8 11a8 8 0 0 1 0-10" />
+                        <path d="M12 13a11 11 0 0 1 0-14" />
+                      </g>
+                    </svg>
+
+                    <!-- Card Text & Status Overlay -->
+                    <div class="relative z-10 flex h-full flex-col justify-between py-3.5 pr-4 pl-[34%]">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            SIT Macaé
+                          </p>
+                          <h3 class="text-base font-bold leading-tight text-slate-900">
+                            Cartão Macaé
+                          </h3>
+                          <p class="text-[11px] font-medium text-blue-700">
+                            Tarifa Social • R$ 1,00
+                          </p>
+                        </div>
+                        <span
+                          id="card-status-pill"
+                          class="shrink-0 rounded-full bg-slate-200/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-700"
+                        >
+                          INATIVO
+                        </span>
+                      </div>
+
+                      <div class="space-y-0.5">
+                        <p
+                          id="card-holder-name"
+                          class="truncate text-xs font-semibold text-slate-900"
+                        >
+                          Nenhum morador selecionado
+                        </p>
+                        <p id="card-holder-cpf" class="font-mono-tech text-[11px] text-slate-500">
+                          CPF: —
+                        </p>
+                      </div>
+
+                      <div class="flex items-end justify-between gap-2 border-t border-slate-200/80 pt-2">
+                        <div>
+                          <p class="text-[9px] uppercase tracking-wider text-slate-400">Credencial</p>
+                          <p
+                            id="card-public-id-display"
+                            class="font-mono-tech text-xs font-semibold text-slate-900"
+                          >
+                            MAC-??????
+                          </p>
+                        </div>
+                        <div class="text-right">
+                          <p id="card-lease-expiry" class="text-[10px] text-slate-500">
+                            Lease: —
+                          </p>
+                          <p id="key-storage-status" class="font-mono-tech text-[9px] text-slate-400">
+                            ECDSA P-256
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Resident Selector -->
+                  <div>
+                    <label for="passenger-resident-select" class="sr-only">
+                      Morador ativo
+                    </label>
+                    <select
+                      id="passenger-resident-select"
+                      class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:border-blue-600 focus:outline-none"
+                    >
+                      <option value="">Nenhum morador cadastrado</option>
+                    </select>
+                  </div>
+
+                  <!-- Card Actions -->
+                  <div class="grid grid-cols-3 gap-1.5">
+                    <button
+                      id="btn-provision-digital"
+                      type="button"
+                      class="rounded-lg bg-[#0F172A] px-2 py-2 text-[11px] font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Provisionar Digital
+                    </button>
+                    <button
+                      id="btn-renew-lease"
+                      type="button"
+                      class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Renovar Lease
+                    </button>
+                    <button
+                      id="btn-revoke-digital"
+                      type="button"
+                      class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-[11px] font-medium text-red-700 transition hover:border-red-200 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Revogar
+                    </button>
+                  </div>
+
+                  <!-- Coexisting Physical Card (Single Discreet Line) -->
+                  <div class="flex items-center justify-between border-t border-slate-200 pt-2.5 text-[11px] text-slate-500">
+                    <span class="inline-flex items-center gap-1.5 truncate">
+                      <svg class="h-3.5 w-3.5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="5" width="20" height="14" rx="2" />
+                        <line x1="2" y1="10" x2="22" y2="10" />
+                      </svg>
+                      <span>Físico:</span>
+                      <span id="physical-card-summary" class="font-mono-tech font-medium text-slate-700">
+                        Não emitido
+                      </span>
+                    </span>
+                    <span
+                      id="physical-card-status-badge"
+                      class="shrink-0 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600"
+                    >
+                      —
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subtle local crypto telemetry footer -->
+            <div class="mt-3 flex items-center justify-between text-[11px] text-slate-400">
+              <span id="last-local-signature-summary" class="truncate">
+                Chave privada gerada com extractable: false no IndexedDB
+              </span>
+              <span id="webcrypto-status-pill" class="shrink-0 font-mono-tech text-[10px] text-slate-500">
+                Web Crypto
+              </span>
+            </div>
+          </div>
+
+          <!-- COLUNA DIREITA: VALIDADOR PRODATA + CONTROLES DO ÔNIBUS (6 cols) -->
+          <div class="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-6">
+            <div class="mb-4 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <svg class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="3" width="16" height="18" rx="2" />
+                  <rect x="7" y="6" width="10" height="6" rx="1" />
+                  <circle cx="12" cy="16.5" r="1.5" />
+                </svg>
+                <h2 class="text-sm font-semibold text-slate-900">Validador Prodata &amp; Motorista</h2>
+                <span
+                  id="validator-device-code-label"
+                  class="font-mono-tech rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500"
+                >
+                  —
+                </span>
+              </div>
+
+              <!-- Switch Sinal 4G -->
+              <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium select-none">
+                <span id="label-4g-status" class="text-emerald-700">Sinal 4G: Online</span>
+                <input id="toggle-validator-4g" type="checkbox" checked class="sr-only" />
+                <span class="switch-track track-green">
+                  <span class="switch-thumb"></span>
+                </span>
+              </label>
+            </div>
+
+            <!-- Stage: Realistic Prodata SVG + Bus Controls Side-by-Side -->
+            <div class="flex flex-1 flex-col items-center gap-5 sm:flex-row sm:items-stretch">
+              <!-- Realistic Prodata Validator SVG with HTML LCD Overlay -->
+              <div id="prodata-device-wrap" class="prodata-device-wrap mx-auto sm:mx-0">
+                <svg
+                  class="h-full w-full drop-shadow-sm"
+                  viewBox="0 0 260 408"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-label="Validador Prodata"
+                >
+                  <defs>
+                    <linearGradient id="prodata-body-grad" x1="0" y1="0" x2="260" y2="408" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#FDE047" />
+                      <stop offset="52%" stop-color="#FACC15" />
+                      <stop offset="100%" stop-color="#EAB308" />
+                    </linearGradient>
+                    <linearGradient id="prodata-bezel-grad" x1="0" y1="20" x2="0" y2="232" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#1E293B" />
+                      <stop offset="100%" stop-color="#0F172A" />
+                    </linearGradient>
+                  </defs>
+
+                  <!-- Outer Tapered Yellow Chassis -->
+                  <path
+                    d="M28 10 H232 C244 10 252 18 251 30 L238 378 C237 390 228 398 216 398 H44 C32 398 23 390 22 378 L9 30 C8 18 16 10 28 10 Z"
+                    fill="url(#prodata-body-grad)"
+                    stroke="#CA8A04"
+                    stroke-width="2"
+                  />
+
+                  <!-- Subtle inner rim highlight -->
+                  <path
+                    d="M32 16 H228 C238 16 244 22 243 32 L231 374 C230 384 223 391 213 391 H47 C37 391 30 384 29 374 L17 32 C16 22 22 16 32 16 Z"
+                    fill="none"
+                    stroke="#FEF9C3"
+                    stroke-width="1.2"
+                    opacity="0.7"
+                  />
+
+                  <!-- Matte Black Upper Bezel -->
+                  <rect
+                    x="26"
+                    y="24"
+                    width="208"
+                    height="202"
+                    rx="14"
+                    fill="url(#prodata-bezel-grad)"
+                    stroke="#020617"
+                    stroke-width="1.5"
+                  />
+
+                  <!-- PRODATA Wordmark & Status LEDs -->
+                  <text
+                    x="40"
+                    y="47"
+                    fill="#E2E8F0"
+                    font-family="Inter, system-ui, sans-serif"
+                    font-size="11"
+                    font-weight="700"
+                    letter-spacing="2.2"
+                  >
+                    PRODATA
+                  </text>
+                  <circle id="led-green" cx="192" cy="43" r="3.5" fill="#1E293B" stroke="#334155" stroke-width="1" />
+                  <circle id="led-amber" cx="204" cy="43" r="3.5" fill="#1E293B" stroke="#334155" stroke-width="1" />
+                  <circle id="led-red" cx="216" cy="43" r="3.5" fill="#1E293B" stroke="#334155" stroke-width="1" />
+
+                  <!-- Recessed LCD Frame -->
+                  <rect
+                    x="34"
+                    y="62"
+                    width="192"
+                    height="150"
+                    rx="8"
+                    fill="#020617"
+                    stroke="#334155"
+                    stroke-width="1.2"
+                  />
+
+                  <!-- Lower NFC Contactless Reader Zone -->
+                  <rect
+                    x="38"
+                    y="246"
+                    width="184"
+                    height="128"
+                    rx="14"
+                    fill="#FEF08A"
+                    fill-opacity="0.35"
+                    stroke="#A16207"
+                    stroke-opacity="0.35"
+                    stroke-width="1.2"
+                  />
+
+                  <!-- Animated NFC Pulse Ring -->
+                  <circle
+                    class="nfc-pulse-ring"
+                    cx="130"
+                    cy="304"
+                    r="38"
+                    stroke="#0F172A"
+                    stroke-width="2"
+                  />
+
+                  <!-- NFC Target Circle -->
+                  <circle
+                    cx="130"
+                    cy="304"
+                    r="32"
+                    fill="#FDE047"
+                    fill-opacity="0.6"
+                    stroke="#1E293B"
+                    stroke-width="1.5"
+                  />
+
+                  <!-- Minimalist Contactless Waves Icon -->
+                  <g
+                    transform="translate(114 288)"
+                    stroke="#0F172A"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    fill="none"
+                  >
+                    <path d="M9 19.5a6.5 6.5 0 0 0 0-7" />
+                    <path d="M13.5 22.5a11 11 0 0 0 0-13" />
+                    <path d="M18 25.5a15.5 15.5 0 0 0 0-19" />
+                    <path d="M22.5 28.5a20 20 0 0 0 0-25" />
+                  </g>
+
+                  <text
+                    x="130"
+                    y="356"
+                    text-anchor="middle"
+                    fill="#422006"
+                    font-family="Inter, system-ui, sans-serif"
+                    font-size="9"
+                    font-weight="600"
+                    letter-spacing="1.4"
+                  >
+                    APROXIME AQUI • NFC
+                  </text>
+                </svg>
+
+                <!-- High-Contrast LCD Overlay -->
+                <div id="prodata-lcd" class="prodata-lcd-overlay lcd-idle font-mono-tech">
+                  <div class="flex items-center justify-between text-[9px] opacity-80">
+                    <span id="lcd-header-line">T11 • R$ 1,00</span>
+                    <span id="lcd-countdown" class="font-semibold"></span>
+                  </div>
+
+                  <div class="my-1 text-center">
+                    <p id="lcd-main-message" class="text-[11px] font-semibold leading-snug tracking-tight">
+                      APROXIME O CARTÃO
+                    </p>
+                    <p id="lcd-sub-message" class="mt-1 line-clamp-2 text-[9px] leading-tight opacity-85">
+                      Pronto para leitura
+                    </p>
+                  </div>
+
+                  <div class="flex items-center justify-between text-[8px] opacity-70">
+                    <span id="lcd-footer-left">4G ONLINE</span>
+                    <span id="lcd-footer-right">IDLE</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bus & Driver Controls Column -->
+              <div class="flex w-full flex-1 flex-col justify-between gap-4">
+                <div class="space-y-3.5">
+                  <!-- Bus Line Selector -->
+                  <div>
+                    <label
+                      for="validator-bus-line-select"
+                      class="block text-xs font-medium text-slate-600"
+                    >
+                      Linha SIT Macaé
+                    </label>
+                    <select
+                      id="validator-bus-line-select"
+                      class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-blue-600 focus:outline-none"
+                    >
+                      <option value="T11">T11 — Terminal Central x Cavaleiros (R$ 7,00)</option>
+                      <option value="T21">T21 — Terminal Central x Lagomar (R$ 7,00)</option>
+                    </select>
+                  </div>
+
+                  <!-- Tap Buttons -->
+                  <div class="space-y-2">
+                    <p class="text-xs font-medium text-slate-600">Simular Aproximação</p>
+                    <button
+                      id="btn-tap-digital"
+                      type="button"
+                      class="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-3.5 py-2.5 text-xs font-medium text-white transition hover:bg-slate-800 active:scale-[0.99] disabled:opacity-45"
+                    >
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                        <line x1="12" y1="18" x2="12.01" y2="18" />
+                      </svg>
+                      <span>Encostar Digital</span>
+                    </button>
+
+                    <button
+                      id="btn-tap-physical"
+                      type="button"
+                      class="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 transition hover:bg-slate-50 active:scale-[0.99] disabled:opacity-45"
+                    >
+                      <svg class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="5" width="20" height="14" rx="2" />
+                        <line x1="2" y1="10" x2="22" y2="10" />
+                      </svg>
+                      <span>Encostar Físico</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Driver Action Bar (Subtle when idle, softly highlighted when awaiting release) -->
+                <div id="driver-bar" class="driver-bar rounded-xl p-3.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-slate-800">Controle do Motorista</span>
+                    <span
+                      id="driver-timer-pill"
+                      class="font-mono-tech hidden rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-800"
+                    >
+                      60s
+                    </span>
+                  </div>
+                  <p id="driver-pending-badge" class="mt-1 text-[11px] text-slate-500">
+                    Aguardando aproximação de cartão.
+                  </p>
+
+                  <!-- Progress bar for 60s window -->
+                  <div id="driver-progress-wrap" class="mt-2 hidden h-1 w-full overflow-hidden rounded-full bg-blue-100">
+                    <div
+                      id="driver-progress-bar"
+                      class="h-full bg-blue-600 transition-all duration-500"
+                      style="width: 100%"
+                    ></div>
+                  </div>
+
+                  <div class="mt-3 grid grid-cols-2 gap-2">
+                    <button
+                      id="btn-driver-confirm"
+                      type="button"
+                      disabled
+                      class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-medium text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                    >
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                      <span>Confirmar R$ 1,00</span>
+                    </button>
+                    <button
+                      id="btn-driver-cancel"
+                      type="button"
+                      disabled
+                      class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
+                    >
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                      <span>Cancelar</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COMPACT COLLAPSIBLE FOOTER BAR (Offline Queue, Hotlist & Tech Drawer) -->
+        <div class="rounded-xl border border-slate-200 bg-white">
+          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs">
+            <div class="flex flex-wrap items-center gap-3 text-slate-600">
+              <span class="inline-flex items-center gap-1.5 font-medium">
+                <svg class="h-3.5 w-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="12" cy="5" rx="9" ry="3" />
+                  <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+                  <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+                </svg>
+                <span id="offline-queue-counter">Fila Offline: 0</span>
+              </span>
+              <span class="text-slate-300">|</span>
+              <span id="validator-hotlist-meta" class="font-medium text-slate-600">
+                Hotlist: 0 bloqueados
+              </span>
+              <span class="hidden text-slate-300 sm:inline">|</span>
+              <span id="municipal-key-meta" class="hidden text-slate-500 sm:inline">
+                Chave Municipal: pendente
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                id="btn-download-hotlist"
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+              >
+                <svg class="h-3.5 w-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>Atualizar Hotlist</span>
+              </button>
+
+              <button
+                id="btn-sync-garage"
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+              >
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 4 23 10 17 10" />
+                  <polyline points="1 20 1 14 7 14" />
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                </svg>
+                <span>Sincronizar Garagem</span>
+              </button>
+
+              <button
+                id="btn-resend-last-batch"
+                type="button"
+                class="hidden items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                title="Reenviar último lote sincronizado para validar idempotência"
+              >
+                <span>Reenviar Lote</span>
+              </button>
+
+              <button
+                id="btn-toggle-tech-drawer"
+                type="button"
+                aria-expanded="false"
+                aria-controls="tech-drawer-content"
+                class="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+              >
+                <span>Ver Log Técnico</span>
+                <svg
+                  id="tech-drawer-chevron"
+                  class="chevron-icon h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Collapsible Tech Drawer (Closed by Default) -->
+          <div id="tech-drawer-content" class="hidden border-t border-slate-200 bg-slate-50/70 p-4">
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <!-- Last Sync Summary -->
+              <div class="space-y-2 lg:col-span-5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold text-slate-700">Última Sincronização</span>
+                  <span id="sync-status-hint" class="text-[11px] text-slate-400">Sem envios</span>
+                </div>
+                <div id="sync-result-box" class="space-y-2">
+                  <div class="grid grid-cols-4 gap-2 text-center">
+                    <div class="rounded-lg border border-slate-200 bg-white py-2">
+                      <div class="text-[10px] font-medium text-slate-400">Synced</div>
+                      <div id="sync-stat-synced" class="font-mono-tech text-sm font-semibold text-emerald-700">0</div>
+                    </div>
+                    <div class="rounded-lg border border-slate-200 bg-white py-2">
+                      <div class="text-[10px] font-medium text-slate-400">Duplicates</div>
+                      <div id="sync-stat-duplicates" class="font-mono-tech text-sm font-semibold text-slate-700">0</div>
+                    </div>
+                    <div class="rounded-lg border border-slate-200 bg-white py-2">
+                      <div class="text-[10px] font-medium text-slate-400">Fraud</div>
+                      <div id="sync-stat-fraud" class="font-mono-tech text-sm font-semibold text-amber-700">0</div>
+                    </div>
+                    <div class="rounded-lg border border-slate-200 bg-white py-2">
+                      <div class="text-[10px] font-medium text-slate-400">Rejected</div>
+                      <div id="sync-stat-rejected" class="font-mono-tech text-sm font-semibold text-red-700">0</div>
+                    </div>
+                  </div>
+                  <div id="sync-result-details" class="slim-scroll max-h-24 space-y-1 overflow-y-auto font-mono-tech text-[11px]"></div>
+                </div>
+              </div>
+
+              <!-- Quick Technical Console -->
+              <div class="space-y-2 lg:col-span-7">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold text-slate-700">
+                    Console Criptográfico &amp; Protocolo
+                  </span>
+                  <button
+                    id="btn-clear-validator-log"
+                    type="button"
+                    class="text-[11px] font-medium text-slate-400 hover:text-slate-700"
+                  >
+                    Limpar
+                  </button>
+                </div>
+                <div
+                  id="validator-tech-log"
+                  class="slim-scroll font-mono-tech max-h-36 overflow-y-auto rounded-lg border border-slate-800 bg-[#0F172A] p-3 text-[11px] text-slate-300"
+                >
+                  <p class="text-slate-500">Aguardando eventos do terminal Prodata.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ABA 2: CASA DO CARTÃO (Administração — 2 Colunas Espaçosas)         -->
+      <!-- =================================================================== -->
+      <section
+        id="tab-panel-admin"
+        role="tabpanel"
+        aria-labelledby="tab-btn-admin"
+        class="hidden space-y-6"
+      >
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <!-- Left Column: Forms (4 cols) -->
+          <div class="space-y-6 lg:col-span-4">
+            <!-- Resident Registration Card -->
+            <div class="rounded-2xl border border-slate-200 bg-white p-6">
+              <h2 class="text-sm font-semibold text-slate-900">Novo Cadastro de Morador</h2>
+              <p class="mt-1 text-xs text-slate-500">
+                Exige comprovante de residência emitido há no máximo 90 dias. O cadastro inicia
+                aguardando aprovação presencial.
+              </p>
+
+              <form id="form-register-resident" class="mt-5 space-y-4">
+                <div>
+                  <label for="input-resident-name" class="block text-xs font-medium text-slate-700">
+                    Nome Completo
+                  </label>
+                  <input
+                    id="input-resident-name"
+                    type="text"
+                    required
+                    minlength="3"
+                    placeholder="Ex.: Maria Clara Silva"
+                    class="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label for="input-resident-cpf" class="block text-xs font-medium text-slate-700">
+                    CPF
+                  </label>
+                  <div class="relative mt-1.5">
+                    <input
+                      id="input-resident-cpf"
+                      type="text"
+                      required
+                      placeholder="000.000.000-00"
+                      class="font-mono-tech w-full rounded-lg border border-slate-200 bg-white py-2 pr-24 pl-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                    />
+                    <button
+                      id="btn-generate-cpf"
+                      type="button"
+                      class="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                    >
+                      Gerar CPF
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="input-proof-date" class="block text-xs font-medium text-slate-700">
+                    Emissão do Comprovante de Residência
+                  </label>
+                  <input
+                    id="input-proof-date"
+                    type="date"
+                    required
+                    class="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                  />
+                  <p id="proof-90d-indicator" class="mt-1.5 text-[11px] font-medium text-emerald-700">
+                    Dentro do prazo regulamentar de 90 dias.
+                  </p>
+                </div>
+
+                <button
+                  type="submit"
+                  class="w-full rounded-lg bg-[#0F172A] px-4 py-2.5 text-xs font-medium text-white transition hover:bg-slate-800"
+                >
+                  Cadastrar Morador
+                </button>
+              </form>
+            </div>
+
+            <!-- Assisted Reactivation Request Card -->
+            <div class="rounded-2xl border border-slate-200 bg-white p-6">
+              <h2 class="text-sm font-semibold text-slate-900">Solicitação de Reativação</h2>
+              <p class="mt-1 text-xs text-slate-500">
+                Para cartões bloqueados após 60 dias de inatividade. O pedido entra na fila de
+                revisão da Casa do Cartão.
+              </p>
+
+              <form id="form-submit-reactivation" class="mt-4 space-y-3">
+                <div>
+                  <label for="input-react-card-id" class="block text-xs font-medium text-slate-700">
+                    Identificador do Cartão (UUID)
+                  </label>
+                  <input
+                    id="input-react-card-id"
+                    type="text"
+                    placeholder="UUID do cartão bloqueado"
+                    class="font-mono-tech mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                  />
+                </div>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label for="input-react-proof-date" class="block text-xs font-medium text-slate-700">
+                      Novo Comprovante
+                    </label>
+                    <input
+                      id="input-react-proof-date"
+                      type="date"
+                      class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label for="input-react-proof-url" class="block text-xs font-medium text-slate-700">
+                      Link do Documento
+                    </label>
+                    <input
+                      id="input-react-proof-url"
+                      type="url"
+                      value="https://storage.macae.rj.gov.br/comprovantes/atualizado.pdf"
+                      class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 transition hover:bg-slate-50"
+                >
+                  Enviar para Análise
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Right Column: Residents List & Reactivation Review Queue (8 cols) -->
+          <div class="space-y-6 lg:col-span-8">
+            <!-- Residents Directory -->
+            <div class="rounded-2xl border border-slate-200 bg-white p-6">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                <div>
+                  <h2 class="text-sm font-semibold text-slate-900">Moradores Cadastrados</h2>
+                  <p class="mt-0.5 text-xs text-slate-500">
+                    Aprovação de cadastros, emissão de cartão físico e aplicação de sanções.
+                  </p>
+                </div>
+                <span
+                  id="residents-count-badge"
+                  class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600"
+                >
+                  0 registros
+                </span>
+              </div>
+
+              <div id="admin-residents-list" class="mt-4 space-y-3">
+                <p class="py-8 text-center text-xs text-slate-400">
+                  Nenhum morador cadastrado nesta sessão. Cadastre ao lado ou clique em Inicializar
+                  Demo.
+                </p>
+              </div>
+            </div>
+
+            <!-- Reactivation Review Queue -->
+            <div class="rounded-2xl border border-slate-200 bg-white p-6">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                <div>
+                  <h2 class="text-sm font-semibold text-slate-900">Fila de Revisão de Reativações</h2>
+                  <p class="mt-0.5 text-xs text-slate-500">
+                    Análise humana de pedidos de desbloqueio após 60 dias sem uso.
+                  </p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <select
+                    id="filter-reactivation-status"
+                    class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-blue-600 focus:outline-none"
+                  >
+                    <option value="PENDING_REVIEW">Pendentes</option>
+                    <option value="">Todos</option>
+                  </select>
+                  <button
+                    id="btn-refresh-reactivations"
+                    type="button"
+                    class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                  >
+                    Atualizar
+                  </button>
+                </div>
+              </div>
+
+              <div id="admin-reactivations-list" class="mt-4 space-y-2.5 text-xs">
+                <p class="py-6 text-center text-slate-400">
+                  Nenhum pedido de reativação na fila.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ABA 3: AUDITORIA & LOGS                                             -->
+      <!-- =================================================================== -->
+      <section
+        id="tab-panel-audit"
+        role="tabpanel"
+        aria-labelledby="tab-btn-audit"
+        class="hidden space-y-6"
+      >
+        <!-- Resident Boarding History Table -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-900">Histórico de Viagens</h2>
+              <p id="audit-resident-subtitle" class="mt-0.5 text-xs text-slate-500">
+                Embarques registrados para o morador ativo no simulador.
+              </p>
+            </div>
+            <button
+              id="btn-refresh-history"
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              <svg class="h-3.5 w-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10" />
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+              </svg>
+              <span>Atualizar</span>
+            </button>
+          </div>
+
+          <div class="mt-4 overflow-x-auto">
+            <table class="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                  <th class="py-2.5 pr-4">Data / Hora</th>
+                  <th class="py-2.5 pr-4">Modo</th>
+                  <th class="py-2.5 pr-4">Pago</th>
+                  <th class="py-2.5 pr-4">Subsídio</th>
+                  <th class="py-2.5 pr-4">Tarifa Cheia</th>
+                  <th class="py-2.5">Status / Observação</th>
+                </tr>
+              </thead>
+              <tbody id="resident-validations-tbody" class="divide-y divide-slate-100 text-slate-700">
+                <tr>
+                  <td colspan="6" class="py-8 text-center text-slate-400">
+                    Selecione um morador e realize embarques para visualizar o histórico.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Audit Logs Table (Expandable JSON Details per Row) -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-900">Trilha Imutável de Auditoria</h2>
+              <p class="mt-0.5 text-xs text-slate-500">
+                Eventos administrativos, revogações, sanções e alertas de fraude offline.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select
+                id="filter-audit-entity"
+                class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-blue-600 focus:outline-none"
+              >
+                <option value="">Todas as entidades</option>
+                <option value="resident">Morador</option>
+                <option value="card">Cartão</option>
+                <option value="validation">Validação</option>
+                <option value="validator">Validador</option>
+                <option value="bus_line">Linha</option>
+                <option value="reactivation_request">Reativação</option>
+              </select>
+              <button
+                id="btn-refresh-audit-logs"
+                type="button"
+                class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+              >
+                Atualizar
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-4 overflow-x-auto">
+            <table class="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                  <th class="py-2.5 pr-4">Horário</th>
+                  <th class="py-2.5 pr-4">Ação</th>
+                  <th class="py-2.5 pr-4">Ator</th>
+                  <th class="py-2.5 pr-4">Entidade</th>
+                  <th class="py-2.5 text-right">Detalhes</th>
+                </tr>
+              </thead>
+              <tbody id="admin-audit-logs-tbody" class="divide-y divide-slate-100 text-slate-700">
+                <tr>
+                  <td colspan="5" class="py-8 text-center text-slate-400">
+                    Clique em Inicializar Demo para autenticar e carregar os registros de auditoria.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Technical Console Mirror (Web Crypto / Challenge-Response / Sync) -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-6">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-900">Console Técnico do Validador</h2>
+              <p class="mt-0.5 text-xs text-slate-500">
+                Verificações Web Crypto (ECDSA P-256 / ES256), Challenge-Response e reconciliação
+                offline.
+              </p>
+            </div>
+            <button
+              id="btn-clear-audit-tech-log"
+              type="button"
+              class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              Limpar Console
+            </button>
+          </div>
+          <div
+            id="audit-tech-log"
+            class="slim-scroll font-mono-tech mt-4 max-h-60 overflow-y-auto rounded-xl border border-slate-800 bg-[#0F172A] p-4 text-xs text-slate-300"
+          >
+            <p class="text-slate-500">Aguardando eventos do terminal Prodata.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,272 @@
+/* Cartão Macaé Digital — Design System Minimalista */
+
+:root {
+  --bg-page: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent-primary: #0f172a;
+  --accent-blue: #1d4ed8;
+  --accent-blue-soft: #eff6ff;
+  --prodata-yellow: #facc15;
+  --prodata-yellow-deep: #eab308;
+  --status-ok: #15803d;
+  --status-ok-bg: #dcfce7;
+  --status-err: #b91c1c;
+  --status-err-bg: #fee2e2;
+  --status-warn: #b45309;
+  --status-warn-bg: #fef3c7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-tech {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Segmented Tabs */
+.tab-btn {
+  color: var(--text-secondary);
+  transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tab-btn:hover {
+  color: var(--text-primary);
+}
+
+.tab-btn[aria-selected="true"] {
+  background-color: #ffffff;
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+/* Minimalist Smartphone Frame */
+.phone-frame {
+  background: #ffffff;
+  border: 6px solid #0f172a;
+  border-radius: 30px;
+  box-shadow:
+    0 18px 38px -18px rgba(15, 23, 42, 0.25),
+    0 2px 6px rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+}
+
+.phone-notch {
+  width: 72px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #0f172a;
+}
+
+/* Digital Card Container (ISO CR-80 Aspect Ratio) */
+.macae-card-shell {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.586 / 1;
+  border-radius: 14px;
+  border: 1px solid #dbe4f0;
+  background: #fafaf9;
+  box-shadow:
+    0 10px 24px -14px rgba(15, 23, 42, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+.macae-card-shell.card-revoked {
+  filter: grayscale(0.85);
+  opacity: 0.88;
+}
+
+/* Prodata Validator Stage & Overlay */
+.prodata-device-wrap {
+  position: relative;
+  width: 248px;
+  aspect-ratio: 260 / 408;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.prodata-lcd-overlay {
+  position: absolute;
+  top: 15.8%;
+  left: 13.8%;
+  width: 72.4%;
+  height: 35.8%;
+  border-radius: 7px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #0b1220;
+  border: 1.5px solid #1e293b;
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.85);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+  overflow: hidden;
+}
+
+.prodata-lcd-overlay.lcd-idle {
+  background: #0b1220;
+  border-color: #1e293b;
+  color: #e2e8f0;
+}
+
+.prodata-lcd-overlay.lcd-awaiting {
+  background: #0f1e3d;
+  border-color: #facc15;
+  color: #fef08a;
+}
+
+.prodata-lcd-overlay.lcd-approved {
+  background: #052e16;
+  border-color: #22c55e;
+  color: #bbf7d0;
+}
+
+.prodata-lcd-overlay.lcd-denied {
+  background: #450a0a;
+  border-color: #ef4444;
+  color: #fecaca;
+}
+
+.prodata-lcd-overlay.lcd-cancelled {
+  background: #1e1b4b;
+  border-color: #94a3b8;
+  color: #e2e8f0;
+}
+
+/* Subtle NFC Tap Pulse Animation */
+@keyframes nfc-wave-pulse {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+.nfc-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+
+.prodata-device-wrap.is-tapping .nfc-pulse-ring {
+  animation: nfc-wave-pulse 0.85s ease-out 2;
+}
+
+/* Clean Toggle Switch */
+.switch-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 36px;
+  height: 20px;
+  border-radius: 9999px;
+  background-color: #cbd5e1;
+  transition: background-color 0.18s ease;
+  flex-shrink: 0;
+}
+
+.switch-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+  transform: translateX(2px);
+  transition: transform 0.18s ease;
+}
+
+input:checked + .switch-track.track-amber {
+  background-color: #d97706;
+}
+
+input:checked + .switch-track.track-green {
+  background-color: #16a34a;
+}
+
+input:checked + .switch-track .switch-thumb {
+  transform: translateX(18px);
+}
+
+/* Driver Bar Highlight State */
+.driver-bar {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.driver-bar.is-active {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  box-shadow: 0 4px 14px -6px rgba(29, 78, 216, 0.25);
+}
+
+/* Thin Subtle Scrollbar */
+.slim-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.slim-scroll::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.slim-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Toasts */
+#toast-container {
+  pointer-events: none;
+}
+
+.toast-item {
+  pointer-events: auto;
+  animation: toast-slide-in 0.18s ease-out;
+}
+
+@keyframes toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Drawer Chevron Rotation */
+.chevron-icon {
+  transition: transform 0.18s ease;
+}
+
+.chevron-icon.is-open {
+  transform: rotate(180deg);
+}
