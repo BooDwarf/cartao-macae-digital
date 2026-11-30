@@ -1,0 +1,75 @@
+name: Backend CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  backend-tests:
+    name: Pytest & Alembic Check (Python 3.12 + PostgreSQL 16)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: macae_user
+          POSTGRES_PASSWORD: macae_ci_password
+          POSTGRES_DB: cartao_macae_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U macae_user -d cartao_macae_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      APP_ENV: test
+      DEBUG: "false"
+      DATABASE_URL: postgresql+psycopg2://macae_user:macae_ci_password@localhost:5432/cartao_macae_test
+      TEST_DATABASE_URL: postgresql+psycopg2://macae_user:macae_ci_password@localhost:5432/cartao_macae_test
+      SOCIAL_FARE_BRL: "1.00"
+      CPF_HASH_PEPPER: ci-cpf-hash-pepper-placeholder-32bytes
+      JWT_SECRET_KEY: ci-jwt-secret-key-placeholder-minimum-32-chars
+      JWT_ALGORITHM: HS256
+      JWT_ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+      MUNICIPAL_KEY_ID: macae-p256-ci
+      MUNICIPAL_PRIVATE_KEY_PEM: ""
+      MUNICIPAL_DEV_KEY_SEED: ci-municipal-ecdsa-p256-seed-placeholder
+      RESIDENT_TOKEN_PEPPER: ci-resident-token-pepper-placeholder
+      VALIDATOR_API_KEY_PEPPER: ci-validator-api-key-pepper-placeholder
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements-dev.txt
+
+      - name: Generate ephemeral Fernet key for CI
+        run: |
+          python -c "from cryptography.fernet import Fernet; print('CPF_ENCRYPTION_KEY=' + Fernet.generate_key().decode())" >> "$GITHUB_ENV"
+
+      - name: Run Alembic migrations (upgrade head)
+        working-directory: backend
+        run: alembic upgrade head
+
+      - name: Verify zero schema drift (alembic check)
+        working-directory: backend
+        run: alembic check
+
+      - name: Run Pytest integration suite
+        working-directory: backend
+        run: pytest -v
