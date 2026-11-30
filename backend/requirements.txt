@@ -9,9 +9,9 @@ sqlalchemy==2.0.36
 alembic==1.14.0
 psycopg2-binary==2.9.10
 
-# Cryptography & Authentication (Etapa 2+)
+# Cryptography & Authentication (ECDSA P-256 / ES256, Fernet AES, JWT)
 cryptography==44.0.0
-PyJWT==2.10.1
+PyJWT[crypto]==2.10.1
 
 # Automated Testing (Etapa 3+)
 pytest==8.3.4
