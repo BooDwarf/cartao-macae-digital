@@ -1,0 +1,18 @@
+# API & Validation
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+
+# Database & Migrations
+sqlalchemy==2.0.36
+alembic==1.14.0
+psycopg2-binary==2.9.10
+
+# Cryptography & Authentication (Etapa 2+)
+cryptography==44.0.0
+PyJWT==2.10.1
+
+# Automated Testing (Etapa 3+)
+pytest==8.3.4
+httpx==0.28.1

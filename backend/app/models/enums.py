@@ -1,0 +1,57 @@
+from enum import StrEnum
+
+
+class ResidentStatus(StrEnum):
+    PENDING_APPROVAL = "PENDING_APPROVAL"
+    ACTIVE = "ACTIVE"
+    SUSPENDED = "SUSPENDED"
+
+
+class SanctionStatus(StrEnum):
+    NONE = "NONE"
+    WARNING = "WARNING"
+    SUSPENDED = "SUSPENDED"
+    PERMANENTLY_BANNED = "PERMANENTLY_BANNED"
+
+
+class CardType(StrEnum):
+    PHYSICAL = "PHYSICAL"
+    DIGITAL = "DIGITAL"
+
+
+class CardStatus(StrEnum):
+    ACTIVE = "ACTIVE"
+    INACTIVE_LOCKED = "INACTIVE_LOCKED"
+    REVOKED = "REVOKED"
+
+
+class ValidatorStatus(StrEnum):
+    ACTIVE = "ACTIVE"
+    MAINTENANCE = "MAINTENANCE"
+    DECOMMISSIONED = "DECOMMISSIONED"
+
+
+class ValidationState(StrEnum):
+    AWAITING_DRIVER_RELEASE = "AWAITING_DRIVER_RELEASE"
+    COMPLETED = "COMPLETED"
+    CANCELLED_BY_DRIVER = "CANCELLED_BY_DRIVER"
+    EXPIRED = "EXPIRED"
+    DENIED = "DENIED"
+
+
+class SyncStatus(StrEnum):
+    ONLINE = "ONLINE"
+    OFFLINE_SYNCED = "OFFLINE_SYNCED"
+
+
+class ReactivationStatus(StrEnum):
+    PENDING_REVIEW = "PENDING_REVIEW"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+
+
+class AuditActorType(StrEnum):
+    RESIDENT = "RESIDENT"
+    OPERATOR = "OPERATOR"
+    VALIDATOR = "VALIDATOR"
+    SYSTEM = "SYSTEM"

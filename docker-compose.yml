@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: cartao_macae_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-macae_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-macae_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-cartao_macae}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-macae_user} -d ${POSTGRES_DB:-cartao_macae}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cartao_macae_api
+    restart: unless-stopped
+    environment:
+      APP_NAME: ${APP_NAME:-Cartao Macae Digital API}
+      APP_ENV: ${APP_ENV:-development}
+      DEBUG: ${DEBUG:-true}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg2://macae_user:macae_dev_password@db:5432/cartao_macae}
+      SOCIAL_FARE_BRL: ${SOCIAL_FARE_BRL:-1.00}
+      CPF_HASH_PEPPER: ${CPF_HASH_PEPPER:-dev-pepper-change-in-production}
+      CPF_ENCRYPTION_KEY: ${CPF_ENCRYPTION_KEY:-dev-fernet-key-change-in-production}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-jwt-secret-change-in-production}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  postgres_data:
