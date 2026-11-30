@@ -1,0 +1,2 @@
+# Test and development dependencies (included in requirements.txt for Docker parity)
+-r requirements.txt
