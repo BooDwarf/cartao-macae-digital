@@ -30,9 +30,16 @@ services:
       DEBUG: ${DEBUG:-true}
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg2://macae_user:macae_dev_password@db:5432/cartao_macae}
       SOCIAL_FARE_BRL: ${SOCIAL_FARE_BRL:-1.00}
-      CPF_HASH_PEPPER: ${CPF_HASH_PEPPER:-dev-pepper-change-in-production}
-      CPF_ENCRYPTION_KEY: ${CPF_ENCRYPTION_KEY:-dev-fernet-key-change-in-production}
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-jwt-secret-change-in-production}
+      CPF_HASH_PEPPER: ${CPF_HASH_PEPPER:-dev-cpf-hash-pepper-change-in-production-32bytes}
+      CPF_ENCRYPTION_KEY: ${CPF_ENCRYPTION_KEY:-GIRJxhkNWLQbuUB9SIZ9vxq3PEPjCpCuKavf4qC4dB0=}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-jwt-secret-key-change-in-production-minimum-32-chars}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      JWT_ACCESS_TOKEN_EXPIRE_MINUTES: ${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+      MUNICIPAL_KEY_ID: ${MUNICIPAL_KEY_ID:-macae-p256-v1}
+      MUNICIPAL_PRIVATE_KEY_PEM: ${MUNICIPAL_PRIVATE_KEY_PEM:-}
+      MUNICIPAL_DEV_KEY_SEED: ${MUNICIPAL_DEV_KEY_SEED:-dev-municipal-ecdsa-p256-seed-change-in-production}
+      RESIDENT_TOKEN_PEPPER: ${RESIDENT_TOKEN_PEPPER:-dev-resident-token-pepper-change-in-production}
+      VALIDATOR_API_KEY_PEPPER: ${VALIDATOR_API_KEY_PEPPER:-dev-validator-api-key-pepper-change-in-production}
     ports:
       - "8000:8000"
     volumes:
