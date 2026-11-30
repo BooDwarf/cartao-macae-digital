@@ -1,6 +1,7 @@
 from decimal import Decimal
 from functools import lru_cache
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,7 +15,10 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "Cartão Macaé Digital API"
-    app_env: str = "development"
+    app_env: str = Field(
+        default="development",
+        validation_alias=AliasChoices("APP_ENV", "ENVIRONMENT"),
+    )
     debug: bool = False
 
     database_url: str = (
@@ -24,7 +28,8 @@ class Settings(BaseSettings):
 
     # LGPD — CPF hashing (HMAC-SHA256) & reversible authenticated encryption (Fernet/AES)
     cpf_hash_pepper: str = "dev-cpf-hash-pepper-change-in-production-32bytes"
-    cpf_encryption_key: str = "GIRJxhkNWLQbuUB9SIZ9vxq3PEPjCpCuKavf4qC4dB0="
+    # Empty in development triggers deterministic in-memory Fernet key derivation; required outside development.
+    cpf_encryption_key: str = ""
 
     # Authentication (LocalAuthProvider JWT — replaceable by Gov.br OIDC)
     jwt_secret_key: str = "dev-jwt-secret-key-change-in-production-minimum-32-chars"
@@ -37,6 +42,10 @@ class Settings(BaseSettings):
     municipal_dev_key_seed: str = "dev-municipal-ecdsa-p256-seed-change-in-production"
     resident_token_pepper: str = "dev-resident-token-pepper-change-in-production"
     validator_api_key_pepper: str = "dev-validator-api-key-pepper-change-in-production"
+
+    @property
+    def is_development(self) -> bool:
+        return self.app_env.strip().lower() == "development"
 
     @property
     def is_production(self) -> bool:
